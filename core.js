@@ -196,18 +196,46 @@
     )
       fail();
     if (x.lastReview !== null && !validDate(x.lastReview)) fail();
-    if (x.profile != null && !globalThis.Energy?.valid(x.profile)) fail();
+    if (x.profile != null) {
+      const { training, activityAuto } = x.profile;
+      if (
+        !globalThis.Energy?.valid(x.profile) ||
+        (training != null && !globalThis.Training?.valid(training)) ||
+        (activityAuto !== undefined && typeof activityAuto !== 'boolean')
+      )
+        fail();
+    }
     if (x.theme != null && !globalThis.Palette?.valid(x.theme)) fail();
     if (x.goalSource != null) {
-      const { base, adjustment, day, weekly, macro, custom } = x.goalSource;
+      const { base, adjustment, day, weekly, macro, custom, adaptive, start, tuning, last } =
+        x.goalSource;
       if (
         !num(base, 20000, 1) ||
         !num(adjustment, 500, -500) ||
         !validDate(day) ||
         (weekly !== undefined && typeof weekly !== 'boolean') ||
-        (macro !== undefined && !['split', 'keep', 'none'].includes(macro)) ||
+        (macro !== undefined && !['personal', 'split', 'keep', 'none'].includes(macro)) ||
+        (macro === 'personal' && (!x.profile?.training || (weekly && !adaptive))) ||
         (custom != null && (!Number.isInteger(custom) || !num(custom, 500, 1))) ||
-        (weekly && (!x.profile || !g.custom || macro === undefined))
+        (weekly && (!x.profile || !g.custom || macro === undefined)) ||
+        (adaptive !== undefined && typeof adaptive !== 'boolean') ||
+        (start !== undefined && (!validDate(start) || start > day)) ||
+        (tuning !== undefined && (!Number.isInteger(tuning) || Math.abs(tuning) > 200)) ||
+        (adaptive && (!weekly || !start || tuning === undefined || g.kcal !== base + adjustment))
+      )
+        fail();
+      // A paused plan can retain its last review, including a maintenance switch
+      // based on a week of weigh-ins before a food or weight trend was available.
+      if (
+        last != null &&
+        (!validDate(last.day) ||
+          last.day > day ||
+          (start && last.day < start) ||
+          !num(last.from, 6000, 1200) ||
+          !num(last.to, 6000, 1200) ||
+          !num(last.weight, 350, 35) ||
+          !(last.avg === null || num(last.avg, 20000, 1)) ||
+          !(last.change === null || num(last.change, 157.5, -157.5)))
       )
         fail();
     }

@@ -1,0 +1,205 @@
+.jc-chart {
+  margin: 16px 0;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.jc-plot {
+  padding: 12px 2px 0 47px;
+  color: var(--sub);
+  font-weight: 520;
+  font-size: 0.72rem;
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 10px;
+}
+.jc-plot:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.jc-graph {
+  height: 145px;
+  position: relative;
+  display: flex;
+  isolation: isolate;
+}
+.jc-grid,
+.jc-area {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+.jc-grid {
+  border-bottom: 1px solid var(--hair);
+}
+.jc-grid span {
+  position: absolute;
+  transform: translateY(-50%);
+  right: calc(100% + 9px);
+}
+.jc-area {
+  height: 100%;
+  z-index: 1;
+}
+.jc-column {
+  flex: 1;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.jc-selected::before {
+  content: '';
+  position: absolute;
+  inset: -6px 4% -5px;
+  border-radius: 9px;
+  background: var(--pale);
+  z-index: -1;
+}
+.jc-selected::after {
+  position: absolute;
+  content: '';
+  border-left: 1px dashed var(--button);
+  opacity: 0.45;
+  inset-block: 0;
+}
+.jc-dot {
+  z-index: 3;
+  position: absolute;
+  transform: translateY(50%);
+  border-radius: 50%;
+  width: min(8px, 2.4cqi);
+  aspect-ratio: 1;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+.jc-selected .jc-dot {
+  width: 11px;
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 6px color-mix(in srgb, var(--button) 20%, transparent);
+  background: var(--blue);
+}
+.jc-bar {
+  min-height: 2px;
+  width: min(66%, 33px);
+  background: linear-gradient(var(--button), color-mix(in srgb, var(--button) 78%, var(--surface)));
+  border-radius: 8px 8px 2px 2px;
+  z-index: 1;
+}
+.jc-partial {
+  background: color-mix(in srgb, var(--button) 32%, var(--surface));
+}
+.jc-selected .jc-bar {
+  outline: 1.5px solid var(--blue);
+  outline-offset: 1px;
+}
+.jc-goal {
+  position: absolute;
+  z-index: 2;
+  width: 100%;
+  border-top: 1.5px dashed var(--ink);
+  filter: drop-shadow(0 1px var(--surface));
+}
+.jc-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.jc-chart[data-days='7'] .jc-axis span {
+  flex: 1;
+  text-align: center;
+}
+.jc-controls {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  background: color-mix(in srgb, var(--pale) 67%, var(--surface));
+  border-radius: 16px;
+  padding: 3px;
+}
+.jc-step {
+  min-height: 44px;
+  width: 40px;
+  flex-shrink: 0;
+  color: var(--blue);
+  border-radius: 13px;
+}
+.jc-step:disabled {
+  opacity: 0.3;
+}
+.jc-open {
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  padding: 8px 0;
+  min-height: 56px;
+  font-size: 0.89rem;
+  border-radius: 13px;
+}
+.jc-open strong {
+  font-weight: 760;
+}
+.jc-date {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--blue) 40%, transparent);
+}
+.jc-detail {
+  width: 100%;
+  font-size: 0.75rem;
+  color: var(--sub);
+  font-weight: 520;
+}
+.jc-detail:empty {
+  display: none;
+}
+.jc-show-line .jc-detail::before {
+  display: inline-block;
+  width: 13px;
+  vertical-align: middle;
+  margin-right: 6px;
+  border-top: 1.5px dashed var(--ink);
+  content: '';
+}
+.jc-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  padding: 20px 12px;
+  margin: 12px 0 16px;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 5%, var(--pale), transparent 92%);
+  color: var(--sub);
+  font-size: 0.86rem;
+}
+.jc-empty strong {
+  color: var(--ink);
+  font-size: 1rem;
+}
+.jc-empty svg {
+  color: var(--blue);
+  margin-bottom: 6px;
+}
+.jc-empty button {
+  margin-top: 10px;
+}
+@container (max-width: 330px) {
+  .jc-graph {
+    height: 127px;
+  }
+  .jc-plot {
+    font-size: 0.67rem;
+    padding-left: 42px;
+  }
+  .jc-detail {
+    font-size: 0.7rem;
+  }
+  .jc-open {
+    font-size: 0.83rem;
+  }
+}

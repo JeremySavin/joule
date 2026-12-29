@@ -1,25 +1,33 @@
 // Only cache public application assets, never diary records, account redirects or API requests.
 const prefix = 'tide-' + self.registration.scope + '-',
-  version = prefix + '3.0';
+  version = prefix + '4.0';
 const files = [
   'index.html',
   'joule.ttf',
-  'energy.js?v=3',
+  'energy.js?v=4',
   'palette.js',
   'calendar.js',
-  'app.css?v=3',
-  'app.js?v=3',
-  'vision.js',
-  'tide.png?v=3',
-  'tide.svg?v=3',
-  'icons.js?v=3',
-  'core.js?v=3',
+  'app.css?v=4',
+  'app.js?v=4',
+  'guided-photo.js?v=4',
+  'vision.js?v=4',
+  'training.js?v=4',
+  'progress.js?v=4',
+  'charts.js?v=4',
+  'experience.css?v=4',
+  'charts.css?v=4',
+  'joule-96.png',
+  'joule-180.png',
+  'joule-192.png',
+  'joule-512.png',
+  'icons.js?v=4',
+  'core.js?v=4',
   'foods.js',
   'usda.js',
   'dishes.js',
   'scan.js',
   'dm.woff2',
-  'manifest.webmanifest?v=3',
+  'manifest.webmanifest?v=4',
 ];
 const models = [
   'food101.onnx',
@@ -36,13 +44,31 @@ self.addEventListener('install', (e) =>
         files.map(async (file) => {
           const r = await fetch(url(file), { cache: 'reload' });
           if (
-            r.ok &&
-            !r.redirected &&
-            (file === 'index.html' || !r.headers.get('content-type')?.includes('text/html'))
+            !r.ok ||
+            r.redirected ||
+            (file !== 'index.html' && r.headers.get('content-type')?.includes('text/html'))
           )
-            await cache.put(url(file), r);
+            throw Error('Incomplete app update');
+          if (file === 'index.html' && !(await r.clone().text()).includes('./app.js?v=4'))
+            throw Error('Waiting for the new app shell');
+          await cache.put(url(file), r);
         }),
       );
+      // v3 and v4 ship the same offline classifier. Only carry over files
+      // that have already been requested on this device.
+      const prior = prefix + '3.0';
+      if ((await caches.keys()).includes(prior)) {
+        const old = await caches.open(prior);
+        for (const model of models) {
+          const response = await old.match(url(model));
+          if (
+            response?.ok &&
+            !response.redirected &&
+            !response.headers.get('content-type')?.includes('text/html')
+          )
+            await cache.put(url(model), response);
+        }
+      }
       await self.skipWaiting();
     })(),
   ),

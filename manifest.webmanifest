@@ -6,5 +6,18 @@
   "theme_color": "#f5f5ef",
   "start_url": "./",
   "scope": "./",
-  "icons": [{ "src": "./tide.png?v=3", "type": "image/png", "sizes": "512x512", "purpose": "any" }]
+  "icons": [
+    {
+      "src": "./joule-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "./joule-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    }
+  ]
 }
