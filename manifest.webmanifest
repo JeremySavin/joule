@@ -1,0 +1,10 @@
+{
+  "name": "Joule by Jeremy",
+  "short_name": "Joule",
+  "display": "standalone",
+  "background_color": "#f5f5ef",
+  "theme_color": "#f5f5ef",
+  "start_url": "./",
+  "scope": "./",
+  "icons": [{ "src": "./tide.png?v=3", "type": "image/png", "sizes": "512x512", "purpose": "any" }]
+}
