@@ -1,0 +1,126 @@
+.h5 h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.h5title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.h5title select {
+  background: var(--pale);
+  color: var(--blue);
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 1rem;
+  min-height: 44px;
+}
+.h5grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(114px, 100%), 1fr));
+  gap: 7px;
+  margin: 14px 0;
+}
+.h5grid > div {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 10px;
+  gap: 2px;
+  background: var(--pale);
+  border-radius: 15px;
+}
+.h5grid small,
+.h5box small {
+  font-size: 0.76rem;
+  color: var(--sub);
+}
+.h5grid b {
+  font-size: 1.14rem;
+  letter-spacing: -0.04em;
+}
+.h5week {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 16px;
+  color: white;
+  background: var(--hero);
+  font-size: 0.89rem;
+}
+.h5week b {
+  color: var(--glow);
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+.h5 details {
+  padding: 12px 0 24px;
+  line-height: 1.4;
+}
+.h5box {
+  margin: 12px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+}
+.h5box p {
+  font-size: 0.88rem;
+  line-height: 1.4;
+  margin: 9px 0 12px;
+}
+.h5box label:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.h5box .upload {
+  min-height: 46px;
+}
+.h5box .upload:has(input:disabled) {
+  opacity: 0.55;
+}
+
+.h5week > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+}
+.h5week small {
+  opacity: 0.88;
+  font-size: 0.78rem;
+}
+.h5bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+  height: 22px;
+}
+.h5bars i {
+  background: var(--glow);
+  width: 6px;
+  border-radius: 4px;
+}
+#h5progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--button);
+}
+#h5message:empty {
+  display: none;
+}
+@media (max-width: 380px) {
+  .h5box .upload {
+    padding: 10px 6px;
+    font-size: 0.9rem;
+  }
+  .h5bars {
+    gap: 3px;
+  }
+  .h5bars i {
+    width: 4px;
+  }
+}

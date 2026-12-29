@@ -1,0 +1,180 @@
+#gg .gg-pick,
+#gg .gg-dates,
+#gg .gg-replace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#gg .gg-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#gg .gg-title h3 {
+  letter-spacing: -0.035em;
+}
+#gg .gg-title .segments {
+  padding: 3px;
+  margin: 0;
+}
+#gg .gg-title .segments button {
+  font-size: 0.8rem;
+  padding: 0 11px;
+  min-height: 38px;
+  white-space: nowrap;
+}
+#gg .gg-empty {
+  padding: 23px 18px 6px;
+  background: var(--pale);
+  border-radius: 20px;
+  text-align: center;
+  margin-bottom: 18px;
+}
+#gg .gg-empty svg {
+  margin: 0 auto 13px;
+  color: var(--blue);
+}
+#gg .gg-empty p {
+  font-size: 0.9rem;
+}
+#gg details {
+  padding-top: 3px;
+}
+#gg .gg-pick {
+  margin-top: 10px;
+}
+#gg .gg-pick label {
+  font-size: 0.9rem;
+  min-width: 0;
+}
+#gg .gg-dates .field {
+  margin: 0;
+  gap: 4px;
+}
+#gg .gg-dates .field select {
+  padding: 10px 22px 10px 8px;
+  background-position: right 6px center;
+  background-size: 14px;
+  letter-spacing: -0.05em;
+}
+#gg .gg-dates .link {
+  font-size: 0.83rem;
+  min-height: 40px;
+  gap: 4px;
+}
+#gg .gg-stage,
+#gg .gg-preview,
+#gg .gg-replace img {
+  width: 100%;
+  height: clamp(180px, 42dvh, 420px);
+  border-radius: 19px;
+  background: #15201e;
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  margin: 12px 0 14px;
+}
+#gg .gg-pic {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: #15201e;
+}
+#gg .gg-pic img,
+#gg .gg-replace img,
+#gg .gg-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+#gg .gg-replace img {
+  height: min(32dvh, 230px);
+  margin-bottom: 5px;
+}
+#gg .gg-split {
+  display: flex;
+  gap: 2px;
+  background: var(--surface);
+}
+#gg .gg-pic > span {
+  position: absolute;
+  bottom: 10px;
+  left: 9px;
+  display: block;
+  border-radius: 20px;
+  padding: 6px 10px;
+  background: #101a18bd;
+  color: white;
+  font-size: 0.75rem;
+}
+#gg .gg-pic:nth-child(2) > span {
+  left: auto;
+  right: 9px;
+}
+#gg .gg-wipe .gg-pic,
+#gg .gg-stage input {
+  position: absolute;
+  inset: 0;
+}
+#gg .gg-wipe .gg-pic:nth-child(2) {
+  clip-path: inset(0 0 0 var(--divider, 50%));
+}
+#gg .gg-wipe .gg-pic:first-child {
+  clip-path: inset(0 calc(100% - var(--divider, 50%)) 0 0);
+}
+#gg .gg-stage input {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+  margin: 0;
+  touch-action: pan-y;
+}
+#gg .gg-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--divider, 50%);
+  transform: translateX(-50%);
+  width: 2px;
+  background: white;
+  box-shadow: 0 0 6px #1117;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#gg .gg-line > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: #11201d;
+  background: white;
+  box-shadow: 0 2px 10px #1116;
+}
+#gg .gg-stage:focus-within {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+@media (max-width: 370px) {
+  #gg .gg-dates .field select {
+    padding-left: 6px;
+    padding-right: 16px;
+    background-position: right 3px center;
+  }
+  #gg .gg-dates .link,
+  #gg .gg-pick label {
+    font-size: 0.77rem;
+  }
+  #gg .gg-pick,
+  #gg .gg-dates {
+    gap: 6px;
+  }
+}

@@ -25,8 +25,14 @@
     mealSelect,
     label,
     rows,
+    data,
+    setMemory,
     onConfirm,
   }) {
+    const canMatch = Boolean(
+      globalThis.JouleMemory && data?.days && typeof setMemory === 'function',
+    );
+    let useMemory = canMatch && data.photoMemory === true;
     const $ = (selector) => root.querySelector(selector);
     const button = (id, text, cls = 'chip', attr = '') =>
       `<button type="button" class="${cls}" data-photo="${id}" ${attr}>${text}</button>`;
@@ -83,13 +89,25 @@
         ${heading('What’s on your plate?', 'Photograph your food from above in good light. Include the edges of the plate.')}
         </div><div class="row snapbuttons"><label class="primary">${ic('camera')}Camera<input type="file" accept="image/*" capture="environment"></label><label class="chip">${ic('image')}Choose photo<input type="file" accept="image/*"></label></div>
         <p class="quiet" role="status" id="loadStatus">Your photo stays on this device. The first scan downloads about 21 MB. You’ll confirm each food and portion.</p>
+        ${canMatch ? `<label class="check weekcheck"><input id="useMemory" type="checkbox" ${useMemory ? 'checked' : ''}><span><b>Photo memory</b><small>Look for a similar dish in your last 36 meal photos on this device. You’ll review the food and portion each time.</small></span></label>` : ''}
         ${button('search', 'Search 5,000+ foods instead', 'link fill')}
         <details class="scaninfo"><summary>What can the camera recognise?</summary><p>The camera checks ${DISHES.length} dish categories. Search the food list if yours is missing. It can’t weigh food or see hidden ingredients.</p>
         <div class="catlist">${DISHES.map((f) => `<span>${html(f.name)}</span>`).join('')}</div></details>`,
         exit,
       );
       click('search', exit);
-      panel.querySelectorAll('input').forEach(
+      if (canMatch) {
+        const box = $('#useMemory');
+        box.onchange = () => {
+          if (setMemory(box.checked) === true) useMemory = box.checked;
+          else {
+            box.checked = useMemory = false;
+            $('#loadStatus').textContent =
+              'Couldn’t save the setting. Photo memory is off for this scan.';
+          }
+        };
+      }
+      panel.querySelectorAll('input[type="file"]').forEach(
         (input) =>
           (input.onchange = async () => {
             const file = input.files[0];
@@ -118,7 +136,7 @@
               }
               return;
             }
-            compare();
+            await compare();
           }),
       );
     }
@@ -139,6 +157,13 @@
         true,
       );
       const request = job;
+      // Extras are scanned as crops. They should never inherit the main-dish shortcut.
+      const memory =
+        useMemory && !region && !plate.length
+          ? JouleMemory.match(thumb, data.days, () => live && job === request && useMemory).catch(
+              () => null,
+            )
+          : null;
       let result;
       try {
         result = await Vision.compare(image, region);
@@ -150,8 +175,9 @@
             'The photo model couldn’t load. Go online for the initial download, or search for a food below.',
         };
       }
+      const remembered = await memory;
       if (!live || job !== request) return;
-      last = result;
+      last = { ...result, remembered };
       choices();
     }
     image.onclick = (e) => {
@@ -173,6 +199,14 @@
     }
     function choices() {
       const ranks = last?.ranks ?? [];
+      const remembered = last?.remembered;
+      const old = remembered?.food;
+      const priorDate = old
+        ? new Date(remembered.day + 'T12:00:00').toLocaleDateString('en-AU', {
+            day: 'numeric',
+            month: 'short',
+          })
+        : '';
       const title = last
         ? last.uncertain
           ? 'Which food is it?'
@@ -183,13 +217,15 @@
         : 'Tap a food in the photo to scan it separately. Amounts are typical servings.';
       view(
         1,
-        `${heading(title, info)}
+        `${old ? `<div class="plateitems"><div>${button('remembered', `<img src="${html(old.photo)}" alt="" width="45" height="45" style="border-radius:13px"><span><small>From your diary · ${html(priorDate)}</small>${html(old.name)}<small>Review previous portion · ${round(old.grams)} g</small></span>${ic('chevron-right', 17)}`, 'plateedit')}</div></div>` : ''}
+        ${heading(title, info)}
         ${button('lookup', ic('search', 18) + 'Find another food', 'chip fill')}
         ${ranks.map(({ food }, i) => foodRow(food, i, `${!i && !last.uncertain ? 'Best guess · ' : ''}${food.grams} g`)).join('')}
         ${plate.length ? button('cancel', 'Back to my plate', 'link fill') : button('retake', 'Choose another photo', 'link fill')}`,
         prior,
         true,
       );
+      if (old) click('remembered', () => amount(old, choices, -1, 'Photo memory'));
       ranks.forEach(({ food }, i) =>
         click('food' + i, () => amount(food, choices, -1, 'Photo estimate')),
       );
@@ -226,7 +262,7 @@
         2,
         `${badge()}${heading('How much did you eat?')}
         <div class="scanfood"><strong>${html(food.name)}</strong> ${button('change', 'Change food', 'link')}</div>
-        <p class="quiet">${editing ? 'Adjust the weight of this item.' : `One suggested portion is ${round(base)} g. Use the weight you ate if you know it.`}</p>
+        <p class="quiet">${editing ? 'Adjust the weight of this item.' : source === 'Photo memory' ? `You logged ${round(base)} g last time. Check the dish and adjust the amount for this meal.` : `One suggested portion is ${round(base)} g. Use the weight you ate if you know it.`}</p>
         <label class="field">Amount (g)<input id="scanGrams" type="number" inputmode="decimal" step="any" min="0.1" max="50000" required value="${round(base)}"></label>
         <div class="row portions">${[0.5, 1, 1.5, 2].map((n, i) => button('mult' + i, ['½×', '1×', '1½×', '2×'][i], 'chip', `aria-label="${n} times ${round(base)} grams"`)).join('')}</div>
         <div id="scanEstimate"></div>
@@ -241,6 +277,7 @@
         p: food.p,
         c: food.c,
         f: food.f,
+        ...(Number.isFinite(food.fibre) && food.fibre >= 0 ? { fibre: food.fibre } : {}),
         grams: round(input.valueAsNumber),
         source,
       });

@@ -1,33 +1,44 @@
 // Only cache public application assets, never diary records, account redirects or API requests.
 const prefix = 'tide-' + self.registration.scope + '-',
-  version = prefix + '4.0';
+  version = prefix + '5.0';
 const files = [
   'index.html',
+  'healthzip.js?v=5',
+  'health.js?v=5',
+  'fibre.js?v=5',
+  'coach.js?v=5',
+  'memory.js?v=5',
+  'vault.js?v=5',
+  'gallery.js?v=5',
+  'daily.css?v=5',
+  'gallery.css?v=5',
+  'health.css?v=5',
+
   'joule.ttf',
-  'energy.js?v=4',
+  'energy.js?v=5',
   'palette.js',
   'calendar.js',
-  'app.css?v=4',
-  'app.js?v=4',
-  'guided-photo.js?v=4',
-  'vision.js?v=4',
-  'training.js?v=4',
-  'progress.js?v=4',
-  'charts.js?v=4',
-  'experience.css?v=4',
-  'charts.css?v=4',
+  'app.css?v=5',
+  'app.js?v=5',
+  'guided-photo.js?v=5',
+  'vision.js?v=5',
+  'training.js?v=5',
+  'progress.js?v=5',
+  'charts.js?v=5',
+  'experience.css?v=5',
+  'charts.css?v=5',
   'joule-96.png',
   'joule-180.png',
   'joule-192.png',
   'joule-512.png',
-  'icons.js?v=4',
-  'core.js?v=4',
+  'icons.js?v=5',
+  'core.js?v=5',
   'foods.js',
   'usda.js',
   'dishes.js',
-  'scan.js',
+  'scan.js?v=5',
   'dm.woff2',
-  'manifest.webmanifest?v=4',
+  'manifest.webmanifest?v=5',
 ];
 const models = [
   'food101.onnx',
@@ -49,14 +60,14 @@ self.addEventListener('install', (e) =>
             (file !== 'index.html' && r.headers.get('content-type')?.includes('text/html'))
           )
             throw Error('Incomplete app update');
-          if (file === 'index.html' && !(await r.clone().text()).includes('./app.js?v=4'))
+          if (file === 'index.html' && !(await r.clone().text()).includes('./app.js?v=5'))
             throw Error('Waiting for the new app shell');
           await cache.put(url(file), r);
         }),
       );
-      // v3 and v4 ship the same offline classifier. Only carry over files
+      // v3 through v5 ship the same offline classifier. Only carry over files
       // that have already been requested on this device.
-      const prior = prefix + '3.0';
+      const prior = prefix + ((await caches.keys()).includes(prefix + '4.0') ? '4.0' : '3.0');
       if ((await caches.keys()).includes(prior)) {
         const old = await caches.open(prior);
         for (const model of models) {

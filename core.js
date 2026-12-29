@@ -140,7 +140,8 @@
       .map((v) => v.f);
   }
   const num = (x, max, min = 0) => Number.isFinite(x) && x >= min && x <= max;
-  const validDate = (d) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && offset(d, 0) === d;
+  const validDate = (d) =>
+    typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && offset(d, 0) === d;
   function validate(x) {
     const fail = () => {
       throw Error('Invalid Tide backup. Your current diary is unchanged.');
@@ -170,6 +171,7 @@
         });
       }
       if (f.tags != null && !str(f.tags, 1000)) fail();
+      if (f.fibre != null && !num(f.fibre, 100)) fail();
       if (f.source != null && !str(f.source, 400)) fail();
       if (
         f.photo != null &&
@@ -186,6 +188,7 @@
       !Array.isArray(x.saved)
     )
       fail();
+    if (globalThis.Coach && !Coach.valid(x)) fail();
     const g = x.goals;
     if (
       !((!g.custom && g.kcal === null) || num(g.kcal, 20000, 1)) ||
@@ -255,6 +258,9 @@
       if (
         v.target != null &&
         (!num(v.target.kcal, 20000, 1) ||
+          (v.target.fibre != null && !num(v.target.fibre, 100, 1)) ||
+          (v.target.water != null && !num(v.target.water, 20000, 1)) ||
+          (v.target.training != null && typeof v.target.training !== 'boolean') ||
           !['p', 'c', 'f'].every((k) => v.target[k] == null || num(v.target[k], 20000, 1)))
       )
         fail();

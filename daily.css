@@ -1,0 +1,519 @@
+/* Joule diary, coaching and reports */
+:root[data-motion='off'] *,
+:root[data-motion='off'] *:before,
+:root[data-motion='off'] *:after {
+  animation: none !important;
+  transition: none !important;
+}
+.v5stack {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr));
+  margin-top: 13px;
+}
+.hello5,
+.compact5,
+.meal5,
+.dashline,
+.report5,
+.week5 {
+  display: flex;
+  align-items: center;
+}
+.hello5,
+.compact5,
+.meal5,
+.report5 {
+  gap: 13px;
+  padding: 17px 19px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  justify-content: flex-start;
+}
+.hello5 > span:nth-child(2),
+.compact5 > span,
+.meal5 > span,
+.report5 > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  line-height: 1.24;
+  overflow-wrap: anywhere;
+}
+.hello5 strong {
+  font-size: 1.04rem;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+.hello5 small,
+.report5 small,
+.compact5 small,
+.measure5 small,
+.meal5 small,
+.badges5 small,
+.rings5 small {
+  color: var(--sub);
+  font-size: 0.81rem;
+  font-weight: 490;
+}
+.hello5 span > span,
+.hello5 > svg,
+.compact5 > svg,
+.report5 > svg,
+.meal5 > svg {
+  color: var(--blue);
+  font-size: 0.82rem;
+  font-weight: 660;
+}
+.hello5 {
+  border-radius: 22px;
+  background: linear-gradient(107deg, var(--pale), var(--surface) 75%);
+  border: 1px solid var(--hair);
+  padding: 15px 18px;
+}
+.buddy5 {
+  display: grid;
+  position: relative;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border-radius: 35%;
+  background: var(--hero);
+  box-shadow: 0 4px 14px #09251f19;
+  transform: rotate(-7deg);
+}
+.buddy5 img {
+  width: 100%;
+  border-radius: inherit;
+}
+.buddy5 svg {
+  position: absolute;
+  right: -6px;
+  bottom: -2px;
+  color: var(--hero);
+  fill: var(--glow);
+  background: var(--glow);
+  border-radius: 50%;
+  padding: 3px;
+  box-sizing: content-box;
+}
+.buddy5.done {
+  transform: rotate(9deg);
+}
+.buddy5.lift {
+  transform: rotate(0deg);
+}
+.coach5 {
+  padding: 18px;
+}
+.coach5 strong {
+  font-size: 1.26rem;
+}
+.short5 {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0 calc(6px - var(--gap));
+}
+.short5 .link {
+  flex: 1;
+  min-width: 0;
+  padding: 7px;
+  gap: 6px;
+  font-size: 0.88rem;
+  border-radius: 16px;
+  min-height: 39px;
+}
+.short5 .link + .link {
+  position: relative;
+}
+.short5 .link + .link:before {
+  content: '';
+  height: 16px;
+  width: 1px;
+  background: var(--line);
+  position: absolute;
+  left: -3px;
+}
+.scores5 {
+  padding: 15px 19px;
+  display: block;
+  width: 100%;
+}
+.rings5 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  text-align: center;
+  margin: 16px 0;
+}
+.scores5 .rings5 {
+  margin-bottom: 0;
+}
+.score5 {
+  --paint: var(--button);
+  width: min(100%, 60px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  margin: 0 auto 6px;
+  background: conic-gradient(var(--paint) var(--v), var(--line) 0);
+}
+.rings5 > div:nth-child(2) .score5 {
+  --paint: #f09348;
+}
+.rings5 > div:nth-child(3) .score5 {
+  --paint: #a58bde;
+}
+.rings5 > div:nth-child(4) .score5 {
+  --paint: #41a6dd;
+}
+.score5 b {
+  border-radius: 50%;
+  width: 82%;
+  aspect-ratio: 1;
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  font-size: 1.03rem;
+  letter-spacing: -0.04em;
+}
+.dashline {
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+  gap: 6px;
+}
+.dashline .check {
+  margin: 0;
+  flex: 1;
+  gap: 8px;
+}
+.dashline button {
+  height: 40px;
+  width: 40px;
+  border-radius: 14px;
+  background: var(--pale);
+}
+.dashline button:disabled {
+  opacity: 0.3;
+}
+.move.up svg {
+  transform: rotate(180deg);
+}
+#cardlist {
+  margin: 12px 0 20px;
+}
+.week5 {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 16px 0;
+}
+.week5 button {
+  font-size: 0.88rem;
+  flex-direction: column;
+  border-radius: 13px;
+  background: var(--pale);
+  gap: 2px;
+  min-height: 48px;
+  padding: 3px 0;
+}
+.week5 button[aria-pressed='true'] {
+  background: var(--button);
+  color: var(--btntext);
+}
+.planpair5,
+.settings5,
+.badges5 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.settings5 {
+  margin: 12px 0;
+}
+.settings5 .chip,
+.planpair5 .chip {
+  font-size: 0.89rem;
+  min-height: 50px;
+  padding: 8px;
+  gap: 5px;
+}
+.settings5 .chip.fill {
+  margin: 0;
+}
+.planpair5 .calcard {
+  margin: 0 0 10px;
+  padding: 14px;
+  min-width: 0;
+}
+.planpair5 .calcard b {
+  margin: 5px 0;
+}
+.measure5 {
+  display: block;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.95rem;
+}
+.measure5.split {
+  display: flex;
+}
+.measure5 span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.measure5 input {
+  width: 87px;
+  flex-shrink: 0;
+}
+.measure5 small {
+  display: block;
+  margin-top: 5px;
+}
+.suggest5 {
+  margin: 12px 0;
+}
+.meal5 {
+  border-bottom: 1px solid var(--line);
+  padding: 15px 0;
+}
+.meal5 i {
+  display: grid;
+  place-items: center;
+  background: var(--pale);
+  color: var(--blue);
+  border-radius: 17px;
+  width: 47px;
+  height: 47px;
+  flex-shrink: 0;
+  font-style: normal;
+  font-size: 1.5rem;
+}
+.reports5 {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.report5 {
+  padding: 18px 15px;
+  gap: 10px;
+}
+.report5 > svg {
+  background: var(--pale);
+  padding: 10px;
+  border-radius: 15px;
+  box-sizing: content-box;
+}
+.report5 b {
+  font-size: 1rem;
+  letter-spacing: -0.025em;
+}
+.weeknav5 {
+  gap: 3px;
+  font-size: 0.9rem;
+}
+.rail5 {
+  height: 7px;
+  border-radius: 10px;
+  background: var(--line);
+  margin: 9px 0 5px;
+  overflow: hidden;
+}
+.rail5 i {
+  display: block;
+  height: 100%;
+  background: var(--button);
+  border-radius: inherit;
+  transform-origin: left;
+}
+.badges5 > div {
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  padding: 13px;
+  display: grid;
+  gap: 5px;
+  align-content: start;
+}
+.badges5 .earned {
+  background: var(--pale);
+}
+.badges5 svg {
+  color: var(--sub);
+  margin-bottom: 6px;
+}
+.badges5 .earned svg {
+  color: var(--blue);
+}
+.badges5 .rail5 {
+  margin: 8px 0 4px;
+}
+@media (max-width: 950px) {
+  .reports5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 570px) {
+  .v5stack {
+    margin-top: 10px;
+    gap: 9px;
+  }
+  .hello5 {
+    padding: 12px 14px;
+    border-radius: 19px;
+    gap: 12px;
+  }
+  .hello5 strong {
+    font-size: 0.95rem;
+  }
+  .hello5 small,
+  .hello5 span > span {
+    font-size: 0.76rem;
+  }
+  .hello5 > span:nth-child(2) {
+    gap: 3px;
+  }
+  .buddy5 {
+    width: 43px;
+    height: 43px;
+  }
+  .short5 {
+    margin-top: 3px;
+  }
+  .short5 .link {
+    font-size: 0.81rem;
+  }
+  .reports5 {
+    gap: 9px;
+  }
+  .report5 {
+    padding: 13px 12px;
+    display: grid;
+    gap: 8px;
+  }
+  .report5 b {
+    font-size: 0.94rem;
+  }
+  .report5 small {
+    font-size: 0.75rem;
+  }
+  .report5 > svg {
+    width: 18px;
+    height: 18px;
+    padding: 7px;
+    border-radius: 12px;
+  }
+  .meal5 {
+    gap: 10px;
+  }
+  .week5 {
+    gap: 3px;
+  }
+  .week5 button {
+    font-size: 0.76rem;
+  }
+  .planpair5 .calcard {
+    padding: 10px;
+  }
+  .planpair5 .calcard b {
+    font-size: 1.1rem;
+  }
+  .suggest5 button {
+    font-size: 0.77rem;
+  }
+  .settings5 .chip,
+  .planpair5 .chip {
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 370px) {
+  .settings5 .chip svg,
+  .suggest5 button svg {
+    display: none;
+  }
+  .dashline button {
+    width: 32px;
+  }
+  .meal5 i {
+    width: 36px;
+    height: 36px;
+  }
+  .short5 .link {
+    gap: 4px;
+  }
+}
+@media (hover: hover) {
+  .report5:hover,
+  .meal5:hover,
+  .short5 .link:hover,
+  .hello5:hover,
+  .scores5:hover {
+    background-color: var(--pale);
+    filter: brightness(0.98);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .buddy5 {
+    animation: v5pop 0.42s ease-out;
+  }
+  .buddy5.done,
+  .earned svg {
+    animation: v5hop 0.6s ease-out;
+  }
+  .hello5:active .buddy5 {
+    transform: rotate(14deg);
+  }
+  .report5,
+  .hello5,
+  .compact5,
+  .meal5,
+  .short5 button,
+  .score5 {
+    transition: transform 0.16s ease;
+  }
+  .report5:active,
+  .hello5:active,
+  .meal5:active,
+  .short5 button:active {
+    transform: scale(0.975);
+  }
+  .scores5:hover .score5 {
+    transform: translateY(-2px);
+  }
+  .rail5 i {
+    animation: fillbar 0.25s ease-out;
+  }
+  @keyframes v5pop {
+    0% {
+      scale: 0.8;
+      rotate: -8deg;
+    }
+    65% {
+      scale: 1.09;
+      rotate: 6deg;
+    }
+    100% {
+      scale: 1;
+      rotate: 0deg;
+    }
+  }
+  @keyframes v5hop {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    40% {
+      translate: 0 -5px;
+      rotate: 8deg;
+    }
+    70% {
+      translate: 0 0;
+      rotate: -4deg;
+    }
+  }
+}

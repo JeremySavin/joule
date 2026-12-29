@@ -191,7 +191,8 @@
       ? label + ' · ' + brand : label).slice(0, 100);
     const portion = number(product.serving_quantity);
     const grams = portion > 0 && portion <= 2000 ? portion : 100;
-    return { name, kcal, p, c, f, grams, barcode };
+    const fibre=number(n.fiber_100g);
+    return { name, kcal, p, c, f, grams, barcode, ...(fibre!=null&&fibre<=100?{fibre}:{}) };
   }
 
   // Open Food Facts uses a 15 product reads/minute/IP budget. No background polling.

@@ -106,6 +106,7 @@
     blocked = false;
     if (dismiss) close();
     render();
+    protect();
     if (msg) toast(msg);
     return true;
   }
@@ -166,6 +167,9 @@
     ['Amethyst', '#1b1623', '#d6a4fc'],
     ['Lagoon', '#eaf4f4', '#106678'],
     ['Graphite', '#131516', '#dad5bb'],
+    ['Sunrise', '#fff3de', '#bb3d10'],
+    ['Blue hour', '#101f39', '#75dcf5'],
+    ['Cassis', '#281322', '#ffa9cc'],
   ];
   function setTheme(config) {
     const value = Palette.valid(config) ? config : Palette.defaults;
@@ -180,7 +184,7 @@
     open(
       'Appearance',
       `<div class="sample"><div class="samplesum"><span>Joule <em>by Jeremy</em></span><i>${ic('flame', 21)}</i></div><div class="samplebase">Daily diary<span>${ic('plus', 18)} Add food</span></div></div>
-      <h3>Colour themes</h3><div class="swatchlist">${themes.map(([name, bg, accent], i) => btn('theme:' + i, `<span style="background:${bg}"><i style="background:${accent}"></i></span>${name}`, 'swatch')).join('')}</div>
+      ${btn('dash', ic('sliders-horizontal', 17) + ' Customise dashboard', 'chip fill')}<h3>Colour themes</h3><div class="swatchlist">${themes.map(([name, bg, accent], i) => btn('theme:' + i, `<span style="background:${bg}"><i style="background:${accent}"></i></span>${name}`, 'swatch')).join('')}</div>
       <h3>Custom colours</h3>
       <div class="custompick">${[
         ['bg', 'Background'],
@@ -282,6 +286,10 @@
   }
   function routine(p, log = false, initial, work) {
     const t = work || p.training || {};
+    const imported = dates(offset(date(), -1), 7)
+      .map((k) => Health5.day(data.health, k).steps)
+      .filter(Number.isFinite);
+    const estimate = imported.length >= 4 ? Math.round(mean(imported)) : null;
     let sessions = t.gym ?? 0;
     const mode = work?.mode ?? (p.training && p.activityAuto === false ? p.activity : 'auto');
     open(
@@ -298,6 +306,7 @@
         )
         .join('')}</select></label>
       <label class="field">Steps per day<input type="number" inputmode="numeric" min="0" max="100000" step="1" required name="steps" placeholder="e.g. 8000" value="${html(t.steps)}"></label></div>
+      ${estimate != null && estimate <= 100000 ? btn('steps5', ic('watch', 16) + ' Use ' + fmt(estimate) + ' steps/day', 'chip fill') + '<p class="quiet">Apple Health average from ' + imported.length + ' of the past 7 days, excluding today. Use it only if these were typical days.</p>' : ''}
       <h3>Strength sessions per week</h3>
       <div class="gymchoices" role="group" aria-label="Strength sessions per week">${Array.from({ length: 8 }, (_, i) => btn('gym:' + i, i, 'gymchoice', i + ' strength sessions')).join('')}</div>
       <div class="portiongrid"><label class="field">Min per session<input type="number" name="minutes" inputmode="numeric" step="1" min="10" max="240" required placeholder="e.g. 45" value="${html(t.minutes || '')}"></label><label class="field">Cardio min/week<input type="number" name="cardio" inputmode="numeric" step="1" min="0" max="1500" value="${html(t.cardio ?? 0)}" required></label></div>
@@ -316,6 +325,12 @@
     const form = $('#routine'),
       el = form.elements;
     el.mode.value = mode;
+    const fromHealth = form.querySelector('[data-act=steps5]');
+    if (fromHealth)
+      fromHealth.onclick = () => {
+        el.steps.value = estimate;
+        refresh();
+      };
     function read() {
       return {
         occupation: el.occupation.value,
@@ -477,7 +492,7 @@
   function inspect(key = 'kcal') {
     const d = getDay(),
       totals = sum(d.items),
-      g = d.target || (d.complete ? null : data.goals);
+      g = d.complete && !d.target ? null : Coach.target(data, day);
     const names = { kcal: 'Energy', ...macros };
     if (!Object.hasOwn(names, key)) return;
     const u = key === 'kcal' ? 'kcal' : 'g',
@@ -772,13 +787,17 @@
   }
 
   function snapshot(goals) {
-    const { kcal, p, c, f } = goals;
-    return { kcal, p, c, f };
+    const { kcal, p, c, f, water, fibre, training } = goals;
+    return { kcal, p, c, f, water, fibre, training };
   }
   function offerGoal(id, entry) {
     if (!entry.complete || !entry.items.length || entry.target || !data.goals.custom || id > date())
       return '';
-    return btn('assign:' + id, `Score this day against ${fmt(data.goals.kcal)} kcal`, 'chip fill');
+    return btn(
+      'assign:' + id,
+      `Score this day against ${fmt(Coach.target(data, id, true).kcal)} kcal`,
+      'chip fill',
+    );
   }
   function finishDay() {
     const record = getDay();
@@ -792,7 +811,7 @@
       save(
         (d, x) => {
           d.complete = true;
-          if (useGoal && !d.target) d.target = snapshot(x.goals);
+          if (useGoal && !d.target) d.target = snapshot(Coach.target(x, day, true));
         },
         scored ? 'Day scored · check Calendar' : 'Day complete · no calorie goal saved',
       );
@@ -800,7 +819,7 @@
     if (!record.target && data.goals.custom && day < date()) {
       open(
         'Finish ' + label(day),
-        `<p>This date has no saved goal. Did your current goal of ${fmt(data.goals.kcal)} kcal apply that day?</p>${btn('useCurrent', 'Finish with this goal', 'primary fill')}${btn('skipGoal', 'Finish without a score', 'chip fill')}`,
+        `<p>This date has no saved goal. Did your planned goal of ${fmt(Coach.target(data, day, true).kcal)} kcal apply that day?</p>${btn('useCurrent', 'Finish with this goal', 'primary fill')}${btn('skipGoal', 'Finish without a score', 'chip fill')}`,
       );
       $('[data-act=useCurrent]').onclick = () => finish(true);
       $('[data-act=skipGoal]').onclick = () => finish(false);
@@ -905,11 +924,14 @@
   }
   function render() {
     setTheme(data.theme);
+    document.documentElement.dataset.motion = data.layout?.motion === false ? 'off' : 'on';
     navi();
     $('#main').innerHTML =
       (blocked
         ? '<p class="warn">Storage unavailable. Enable site storage or restore a valid backup in Settings.</p>'
         : '') + { diary, trends, foods: myfoods, goals, calendar: calendarView }[tab]();
+    if (tab === 'diary' && +$('.hydro').dataset.order > +$('.weight').dataset.order)
+      $('.hydro').before($('.weight'));
     if (tab === 'diary')
       $('#date').onchange = (e) => {
         if (e.target.value) {
@@ -924,11 +946,8 @@
   function diary() {
     const d = getDay(),
       t = sum(d.items),
-      g = d.target
-        ? { ...data.goals, ...d.target, custom: true }
-        : d.complete
-          ? { ...data.goals, custom: false }
-          : data.goals;
+      g = Coach.target(data, day);
+    const layout = Coach.savedLayout(data);
     const waterPct = g.custom && g.water ? Math.min(100, (d.water / g.water) * 100) : 0;
     const prev = Object.keys(data.days)
       .sort()
@@ -943,7 +962,9 @@
             ? 'Tomorrow'
             : label(day, { weekday: 'long' });
     return `<div class="pagebar"><div class="titlerow"><h1>${title}</h1><div class="datectrl">${btn('prev', ic('chevron-left', 17), '', 'Previous day')}<label class="datebox">${ic('calendar-days', 17)}${label(day, { day: 'numeric', month: 'short', year: 'numeric' })}<input id="date" type="date" value="${day}" aria-label="Choose date"></label>${btn('next', ic('chevron-right', 17), '', 'Next day')}</div></div><div class="row">${day !== date() ? btn('now', 'Today', 'subtle') : ''}${btn('add', ic('plus') + 'Add food', 'primary desktop')}</div></div>
-  ${weekStrip()}${energyCard(d, t, g)}
+  ${layout.includes('week') ? weekStrip() : ''}${energyCard(d, t, g)}
+  ${dashCards(d, g)}
+  <div class="short5">${btn('coach', ic('sparkles', 16) + ' Coach', 'link') + btn('scores', ic('chart-pie', 16) + ' Scores', 'link') + btn('dash', ic('sliders-horizontal', 16) + ' Layout', 'link')}</div>
   ${!data.profile && !data.goals.custom && Object.keys(data.days).length === 0 ? btn('settings', ic('download', 17) + 'Already using Joule? Restore a backup', 'link restoretip') : ''}
   <div class="workspace diarygrid">
   <div class="panel meals"><div class="split sect"><h2>Meals</h2>${btn('copy', ic('copy', 16) + 'Copy meals', 'link')}</div>
@@ -965,12 +986,12 @@
   ${btn('barcode', `<i>${ic('scan-barcode', 26)}</i>Barcode`, 'code')}
   ${btn('manual', `<i>${ic('zap', 23)}</i>Quick add`, 'quickadd')}
   </div></section>
-  <section class="panel hydro" style="--level:${waterPct}%"><div class="split"><h2>${ic('droplet', 21)}Water</h2>${btn('water', ic('pencil', 16), 'mini', 'Edit water')}</div>
+  <section ${layout.includes('water') ? '' : 'hidden'} data-order="${layout.indexOf('water')}" class="panel hydro"  style="--level:${waterPct}%"><div class="split"><h2>${ic('droplet', 21)}Water</h2>${btn('water', ic('pencil', 16), 'mini', 'Edit water')}</div>
     <div class="waterline">${g.custom && g.water ? `<div class="waterorb ${!d.water ? 'emptywater' : waterPct >= 100 ? 'fullwater' : ''}" aria-hidden="true"><span>${fmt((100 * d.water) / g.water)}%</span></div>` : ''}<div class="value">${fmt(d.water)} <small>${g.custom && g.water ? '/ ' + fmt(g.water) + ' ' : ''}mL</small></div></div>
     <div class="cups" aria-hidden="true" ${g.custom && g.water ? '' : 'hidden'}>${Array.from({ length: 10 }, (_, i) => `<i style="--w:${Math.max(0, Math.min(100, (waterPct - 10 * i) * 10))}%"></i>`).join('')}</div>
     <div class="row waterbuttons">${btn('drink:-250', ic('minus', 16), 'chip', 'Remove 250 mL', d.water ? '' : 'disabled')}${[250, 500].map((v) => btn('drink:' + v, '+ ' + v + ' mL', 'chip')).join('')}</div>
   </section>
-  <section class="panel weight"><div class="split"><h2>${ic('scale', 21)}Body weight</h2>${btn('weight', ic(d.weight ? 'pencil' : 'plus', 19), 'plus', 'Log body weight')}</div><div class="value">${d.weight ?? (prev ? data.days[prev].weight : '—')} <small>kg</small></div><p class="muted">${d.weight ? 'Logged ' + label(day) : prev ? 'Last entry · ' + label(prev) : 'Add your first weigh-in'}</p></section>
+  <section ${layout.includes('weight') ? '' : 'hidden'} data-order="${layout.indexOf('weight')}" class="panel weight"><div class="split"><h2>${ic('scale', 21)}Body weight</h2>${btn('weight', ic(d.weight ? 'pencil' : 'plus', 19), 'plus', 'Log body weight')}</div><div class="value">${d.weight ?? (prev ? data.days[prev].weight : '—')} <small>kg</small></div><p class="muted">${d.weight ? 'Logged ' + label(day) : prev ? 'Last entry · ' + label(prev) : 'Add your first weigh-in'}</p></section>
   </aside></div>${g.custom || data.goals.custom ? '' : `<div class="hint">${ic('info', 16)} No goal set. ${btn('goals', 'Set targets manually', 'link')}</div>`}`;
   }
   function changeTab(t) {
@@ -1239,6 +1260,7 @@
    <div class="split"><h3>${html(f.name)}</h3>${btn('star', '', 'mini', 'Save or remove favourite')}</div>
    <p class="quiet">${html(descr(f))} · ${round(f.grams)} g per portion · ${fmt(f.kcal)} kcal per 100 g</p>
    ${f.recipe && data.saved.includes(f) ? btn('editrecipe', ic('chef-hat', 17) + 'Edit recipe', 'link') : ''}
+   ${f.fibre != null ? `<p class="quiet">${round(f.fibre)} g fibre per 100 g</p>` : ''}
    ${quantityFields(f)}
    ${f.photo || preview ? '<p class="quiet">Check ingredients and grams. Only a small thumbnail is kept with this entry.</p>' : ''}
    ${submit(index >= 0 ? 'Save changes' : 'Log food')}
@@ -1308,6 +1330,7 @@
        field(k, name + ' (g)', f ? round(f[k]) : '', 'number', 'placeholder="0" max="5000"'),
      )
      .join('')}</div>
+   ${field('fibre', 'Fibre (g)', f?.fibre ?? '', 'number', 'placeholder="Unknown" max="50000"')}
    ${onlySave ? '' : mealSelect()}<p class="quiet">Leave unknown macros blank to count them as zero.</p>
    ${submit(onlySave ? 'Save to my foods' : index >= 0 ? 'Update entry' : 'Log food')}</form>`,
       () => (f ? portion(f, index, null, preview) : onlySave ? close() : add()),
@@ -1320,6 +1343,10 @@
         r[k] =
           (Number(o[k]) * (o.basis === '100' ? 1 : 100 / grams)) /
           (k === 'kcal' && o.unit === 'kJ' ? 4.184 : 1);
+      if (o.fibre !== '') {
+        r.fibre = Number(o.fibre) * (o.basis === '100' ? 1 : 100 / grams);
+        if (r.fibre > 100) return toast('Fibre cannot exceed the portion weight.');
+      }
       if (onlySave && data.saved.some((x) => x.name === r.name))
         return toast('Choose another name. This one is already saved.');
       if (onlySave) return save((d, x) => x.saved.unshift(r), 'Custom food saved');
@@ -1421,10 +1448,21 @@
         ...sum(foods),
       };
       for (const k of keys) r[k] *= 100 / wt;
+      const fi = Fibre.info(foods);
+      if (!fi.unknown) r.fibre = (100 * fi.grams) / wt;
+      if (r.fibre > 100) return toast('Check the final cooked weight.');
       r.recipe = {
         count: +o.yield,
         weight: +o.mass,
-        foods: foods.map(({ name, kcal, p, c, f, grams }) => ({ name, kcal, p, c, f, grams })),
+        foods: foods.map(({ name, kcal, p, c, f, grams, fibre }) => ({
+          name,
+          kcal,
+          p,
+          c,
+          f,
+          grams,
+          fibre,
+        })),
       };
       if (data.saved.some((x, i) => i !== original && x.name === r.name))
         return toast('Choose another name. This one is already saved.');
@@ -1471,6 +1509,15 @@
     open('AI meal scan', '<div id="photoFlow"></div>', add);
     cleanup = JoulePhoto.start({
       root: $('#photoFlow'),
+      data,
+      setMemory: (value) =>
+        save(
+          (d, x) => {
+            x.photoMemory = value;
+          },
+          '',
+          false,
+        ),
       sheet,
       exit: add,
       html,
@@ -1501,7 +1548,7 @@
         return {
           day: d,
           weight: v.weight,
-          target: v.target?.kcal ?? null,
+          target: v.target?.kcal ?? (v.complete ? null : Coach.target(data, d).kcal),
           complete: v.complete,
           ...(v.items.length ? sum(v.items) : {}),
         };
@@ -1512,7 +1559,7 @@
     const wg = weights(data, end, period),
       change = r.change;
     return `<div class="pagebar"><h1>Trends</h1><div class="segments">${[7, 14, 30].map((n) => btn('period:' + n, n + 'D', period === n ? 'active' : '')).join('')}</div></div>
-  <div class="twocol"><section class="panel inset"><h2>Average calories</h2><div class="value">${avg('kcal')} <small>kcal</small></div><p class="quiet">${done.length} completed day${done.length === 1 ? '' : 's'} · ${avg('p')} g protein per day</p>${JouleCharts.render(rows, 'kcal', data.goals.kcal)}<p class="quiet">Pale bars show incomplete days, excluded from averages.</p></section>
+  ${reports()}<div class="twocol"><section class="panel inset"><h2>Average calories</h2><div class="value">${avg('kcal')} <small>kcal</small></div><p class="quiet">${done.length} completed day${done.length === 1 ? '' : 's'} · ${avg('p')} g protein per day</p>${JouleCharts.render(rows, 'kcal', data.goals.kcal)}<p class="quiet">Pale bars show incomplete days, excluded from averages.</p></section>
   <section class="panel inset"><h2>Weight trend</h2><div class="value">${wg.length ? round(mean(wg)) : '—'} <small>kg</small></div><p class="quiet">${period}-day mean · ${change == null ? '' : '· ' + (change > 0 ? '+' : '') + change + ' kg (last 7 vs previous 7)'}</p>${JouleCharts.render(rows, 'weight', data.goals.weight)}<p class="quiet">Chart shows individual weigh-ins.${data.goals.weight ? ' Goal ' + data.goals.weight + ' kg.' : ''}</p></section>
   ${
     reviewPanel() ||
@@ -1523,7 +1570,7 @@
   ${r.delta ? btn('review', 'Review ' + (r.delta > 0 ? '+' : '') + r.delta + ' kcal', 'primary fill') : btn('goals', 'Review targets', 'chip')}
   <details><summary>How this works</summary><p>Finish each full day in Diary. Joule compares two seven-day weight averages to your chosen pace. After five complete days and three weigh-ins in each week, it may offer a 75 kcal change. It skips large swings, short logs and intakes far from your goal. You can apply the suggested change at most once a week. This rule only applies when automatic updates are off. When they’re on, Joule recalculates maintenance using your seven-day weight average and keeps your selected pace.</p></details></section>`
   }
-  <section class="panel inset"><h2>Daily history</h2><div class="history">${rows
+  ${projection()}<section class="panel inset"><h2>Daily history</h2><div class="history">${rows
     .reverse()
     .map((v) =>
       btn(
@@ -1546,6 +1593,8 @@
     <section class="goalpreview">${g.custom ? dayGoals(g) : '<h2>Calculate your goal</h2><p>Add your profile and weekly routine for a personal calorie and macro estimate.</p>'}
       ${data.profile ? btn(data.profile.training ? 'plan' : 'routine', ic('sparkles', 18) + (data.profile.training ? 'Review my plan' : 'Personalise my plan'), 'primary fill') : btn('profile', 'Set up profile', 'primary fill')}
       ${data.goalSource?.weekly ? `<p class="quiet">${data.goalSource.adaptive ? 'Automatic reviews on · see Trends for your progress.' : 'Weight-only updates on. Save a new plan to include your food logs.'}</p>` : ''}
+      ${btn('balance', ic('dumbbell', 17) + ' Training & rest days', 'chip fill')}
+      ${data.routineDays?.length ? `<p class="quiet">The daily goal above is your weekly average. Training days · ${data.routineDays.map((i) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i]).join(', ')}.</p>` : ''}
       ${evidence()}
     </section>
     <details class="manualgoals" ${data.profile ? '' : 'open'}><summary>Manual targets</summary>
@@ -1631,11 +1680,15 @@
   function backup() {
     open(
       'Settings & backups',
-      `<div class="settingslinks">${btn('profile', ic('user-round') + 'My profile', 'chip') + btn('appearance', ic('palette') + 'Appearance', 'chip')}</div><h3>On this device</h3><p>Your profile, meals, photos, notes and weight are stored only in this browser. Clearing site data, changing browsers or reinstalling may erase them. Save a backup regularly. Backups contain private data.</p>
-  ${btn('json', ic('download') + 'Download full backup', 'primary fill')}
+      `<div class="settingslinks">${btn('profile', ic('user-round') + 'My profile', 'chip') + btn('appearance', ic('palette') + 'Appearance', 'chip')}</div>
+      <div class="settings5">${btn('dash', ic('sliders-horizontal') + ' Customise dashboard', 'chip fill') + btn('health', ic('watch') + ' Apple Health', 'chip fill') + btn('gallery', ic('image') + ' Progress photos', 'chip fill') + btn('balance', ic('dumbbell') + ' Training & rest days', 'chip fill')}</div>
+      <h3>On this device</h3><p>Your diary and imported summaries stay in this browser. Clearing site data or reinstalling can erase them. Progress photos are separate and included only in encrypted backups.</p>
+      ${btn('secure', ic('lock-keyhole') + ' Encrypted backups', 'primary fill')}
+      <p class="quiet">Enable automatic copies here, then download a protected copy for safekeeping. The regular JSON and CSV files below are unencrypted.</p>
+  ${btn('json', ic('download') + 'Download diary JSON', 'chip fill')}
   ${btn('csv', ic('file-text') + 'Export daily totals (CSV)', 'chip fill')}
   <label class="chip fill upload">${ic('upload')}Restore backup<input type="file" accept="application/json,.json" id="restore"></label>
-  <h3>On your iPhone</h3><p>Tap Share in Safari, then Add to Home Screen. Turn on Open as Web App. If you’re moving from another address or browser, download a full backup there and use Restore backup here before you start logging.</p>
+  <h3>On your iPhone</h3><p>Tap Share in Safari, then Add to Home Screen. Turn on Open as Web App. If you’re moving from another address or browser, download a diary backup there and use Restore backup here before you start logging.</p>
   ${evidence()}<details><summary>How food estimates work</summary><p>Food-101 compares a photo with 101 dish categories on your device. It may suggest a match even if your dish is missing. Use search to correct it. Portion weights and nutrients are estimates. Check mixed meals, sauces, oils and labels. This personal diary does not determine allergens or medical doses.</p><p>Local food data includes estimates and adapted <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a> survey entries. Barcode data comes from Open Food Facts. See <a href="./credits.txt" target="_blank">credits</a>.</p></details>`,
     );
     $('[data-act=json]').onclick = () =>
@@ -1645,7 +1698,7 @@
         'csv',
         'text/csv',
         [
-          'date,kcal,protein_g,carbs_g,fat_g,water_ml,weight_kg,finished,saved_goal_kcal,score',
+          'date,kcal,protein_g,carbs_g,fat_g,water_ml,weight_kg,finished,saved_goal_kcal,score,fibre_g',
           ...Object.keys(data.days)
             .sort()
             .map((k) => {
@@ -1659,6 +1712,7 @@
                 d.complete,
                 d.target?.kcal || '',
                 Calendar.score(d, k, date()) ?? '',
+                Fibre.info(d.items).unknown ? '' : round(Fibre.info(d.items).grams),
               ].join(',');
             }),
         ].join('\r\n'),
@@ -1669,35 +1723,480 @@
       if (!file) return;
       try {
         if (file.size > 12000000) throw Error();
-        const x = validate(JSON.parse(await file.text()));
-        if (seq !== serial) return;
-        open(
-          'Replace this diary?',
-          `<p>The selected backup contains ${Object.keys(x.days).length} days and ${x.saved.length} saved foods. Restoring replaces all entries on this device.</p>${btn('confirmimport', 'Replace diary', 'primary fill') + btn('close', 'Cancel', 'chip fill')}`,
-        );
-        $('[data-act=confirmimport]').onclick = () =>
-          save(
-            (d, next) =>
-              Object.assign(next, {
-                v: 1,
-                days: x.days,
-                goals: x.goals,
-                saved: x.saved,
-                lastReview: x.lastReview,
-                profile: x.profile ?? null,
-                goalSource: x.goalSource ?? null,
-                theme: x.theme ?? null,
-              }),
-            'Backup restored',
-            true,
-            true,
-          );
+        const x = JSON.parse(await file.text());
+        if (seq === serial) restoreBundle(validate(x), false);
       } catch {
         alert('Could not read a valid Joule or Tide backup. No entries changed.');
       }
     };
   }
+  // Optional widgets and insights use the same diary and immutable finished-day targets.
+  const widgets = {
+    coach: ['sparkles', 'Daily coach'],
+    week: ['calendar-days', 'Week strip'],
+    score: ['chart-pie', 'Nutrition scores'],
+    activity: ['watch', 'Apple Health'],
+    wins: ['trophy', 'Streak and badges'],
+    water: ['droplet', 'Water'],
+    weight: ['scale', 'Body weight'],
+  };
+  function dash() {
+    const l = data.layout || {},
+      order = [...Coach.savedLayout(data)],
+      enabled = new Set(order);
+    order.push(...Coach.sections.filter((k) => !enabled.has(k)));
+    open(
+      'Customise dashboard',
+      `<form id="dashboardForm">
+      ${field('nickname', 'Name for greetings', l.name || '', 'text', 'maxlength="40" placeholder="Optional"')}
+      <div class="split"><h3>Diary cards</h3>${btn('appearance', ic('palette', 17) + ' Colours', 'link')}</div>
+      <p class="quiet">Choose what to show. Use the arrows to move cards within the dashboard or sidebar. The week strip stays above your energy ring.</p>
+      <div id="cardlist"></div>
+      <label class="check"><input type="checkbox" name="motion" ${l.motion === false ? '' : 'checked'}> Animate the mascot and charts</label>
+      ${submit('Save dashboard')}</form>`,
+    );
+    const refresh = () => {
+      $('#cardlist').innerHTML = order
+        .map((k, i) => {
+          const [icon, name] = widgets[k],
+            group = k === 'water' || k === 'weight' ? 'side' : k === 'week' ? 'week' : 'main';
+          const row = order.filter((a) =>
+            group === 'side'
+              ? ['water', 'weight'].includes(a)
+              : !['water', 'weight', 'week'].includes(a),
+          );
+          return `<div class="dashline"><label class="check"><input type="checkbox" value="${k}" ${enabled.has(k) ? 'checked' : ''}>${ic(icon, 17)}${name}</label>${
+            group === 'week'
+              ? ''
+              : [-1, 1]
+                  .map((n) => {
+                    const dest = order.indexOf(row[row.indexOf(k) + n]);
+                    return btn(
+                      'reorder:' + i,
+                      ic('chevron-down', 18),
+                      'mini move' + (n < 0 ? ' up' : ''),
+                      'Move ' + name + (n < 0 ? ' up' : ' down'),
+                      `data-to="${dest}" ${dest < 0 ? 'disabled' : ''}`,
+                    );
+                  })
+                  .join('')
+          }</div>`;
+        })
+        .join('');
+      $$('#cardlist input').forEach(
+        (el) =>
+          (el.onchange = () => (el.checked ? enabled.add(el.value) : enabled.delete(el.value))),
+      );
+      $$('#cardlist button').forEach(
+        (el) =>
+          (el.onclick = () => {
+            const i = +el.dataset.act.split(':')[1],
+              j = +el.dataset.to;
+            if (j < 0) return;
+            [order[i], order[j]] = [order[j], order[i]];
+            refresh();
+          }),
+      );
+    };
+    refresh();
+    bind((o) =>
+      save((d, x) => {
+        x.layout = {
+          name: o.nickname.trim(),
+          motion: !!o.motion,
+          order: order.filter((k) => enabled.has(k)),
+        };
+      }, 'Dashboard saved'),
+    );
+  }
+  function hello() {
+    const h = new Date().getHours(),
+      name = data.layout?.name;
+    return day !== date()
+      ? label(day)
+      : `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}${name ? ', ' + html(name) : ''}`;
+  }
+  const buddy = (mood = 'rest') =>
+    `<span class="buddy5 ${mood}" aria-hidden="true"><img src="./joule-96.png" alt="">${mood === 'done' ? ic('star', 17) : mood === 'lift' ? ic('bolt', 17) : ''}</span>`;
+  function shortScore(id) {
+    return `<div class="rings5">${Coach.metrics(data, id)
+      .map(
+        (m) =>
+          `<div><div class="score5" style="--v:${m.score || 0}%"><b>${m.score ?? '–'}</b></div><small>${m.title}</small></div>`,
+      )
+      .join('')}</div>`;
+  }
+  function dashCards(d, g) {
+    const [lead] = Coach.message(data, day),
+      health = Health5.day(data.health, day);
+    const dayTag =
+      g.training == null || lead === 'Training day' ? '' : g.training ? 'Training' : 'Rest';
+    const healthText = [
+      health.steps != null ? fmt(health.steps) + ' steps' : '',
+      health.minutes ? fmt(health.minutes) + ' min training' : '',
+      health.sleepMinutes ? round(health.sleepMinutes / 60) + ' h sleep' : '',
+      health.activeKcal ? fmt(health.activeKcal) + ' active kcal' : '',
+    ].filter(Boolean);
+    const cards = {
+      coach: () =>
+        btn(
+          'coach',
+          `${buddy(d.complete ? 'done' : g.training ? 'lift' : 'rest')}<span><small>${hello()}${dayTag ? ' · ' + dayTag : ''}</small><strong>${html(lead)}</strong><span>${d.complete ? 'See weekly report' : !g.custom ? 'Set up my plan' : 'Open coach & meal ideas'}</span></span>${ic('chevron-right')}`,
+          'panel hello5',
+        ),
+      score: () =>
+        btn(
+          'scores',
+          `<span class="split"><b>Nutrition scores</b>${ic('chevron-right', 17)}</span>${shortScore(day)}`,
+          'panel scores5',
+        ),
+      activity: () =>
+        healthText.length
+          ? btn(
+              'health',
+              `${ic('watch', 21)}<span><b>Apple Health</b><small>${healthText.join(' · ')}</small></span>${ic('chevron-right', 18)}`,
+              'panel compact5',
+            )
+          : '',
+      wins: () => {
+        const w = Coach.badges(data, date());
+        return btn(
+          'wins',
+          `${ic('flame')}<span><b>${w.streak}-day streak</b><small>${w.items.filter((i) => i[2] >= i[3]).length} of ${w.items.length} badges earned</small></span>${ic('chevron-right')}`,
+          'panel compact5',
+        );
+      },
+    };
+    const view = Coach.savedLayout(data)
+      .map((k) => cards[k]?.() || '')
+      .join('');
+    return view ? `<section class="v5stack">${view}</section>` : '';
+  }
+  function scoreSheet(id = day) {
+    const rows = Coach.metrics(data, id);
+    open(
+      'Nutrition scores',
+      `<div class="split"><b>${label(id)}</b><small>${getDay(id).complete ? 'Day finished' : 'In progress'}</small></div>
+      ${shortScore(id)}${rows
+        .map(
+          (
+            m,
+          ) => `<div class="measure5"><div class="split"><b>${m.title}</b><span>${m.missing ? '≥ ' : ''}${m.value}${m.goal ? ' / ' + m.goal : ''} ${m.unit}</span></div>
+        <small>${m.missing ? `Fibre missing for ${m.missing} item(s). Edit nutrition to complete the score.` : m.score == null ? (m.goal ? 'Log a meal to see this score.' : 'No target saved.') : m.score + ' / 100'}</small></div>`,
+        )
+        .join('')}
+      <p>Calories measure closeness to your target. Protein, water and fibre show progress up to 100%. Missing fibre is never counted as zero. These scores describe your log, not your health.</p>
+      ${btn('balance', 'Set fibre & training days', 'chip fill') + btn('goals', 'Edit targets', 'link fill')}`,
+    );
+  }
+  function balance() {
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      days = new Set(data.routineDays || []);
+    open(
+      'Training & rest days',
+      `<form id="balance5"><p>Pick your regular training days. Joule shifts some carbohydrate calories to those days, keeping your protein and weekly calorie budget steady for a given plan.</p>
+       <div class="week5">${names.map((n, i) => btn('weekday5:' + i, n, '', n)).join('')}</div>
+       <div id="plan5" aria-live="polite"></div>
+       ${btn('clear5', 'Use the same target every day', 'link fill')}
+       <p class="quiet">The shift applies to days without saved targets. Calorie limits and carbohydrate availability may reduce it to zero. Finished days keep their original targets. Imported exercise never adds a second calorie allowance.</p>
+       ${field('fibre', 'Daily fibre goal (g)', data.fibreGoal ?? '', 'number', 'max="100" placeholder="Use profile default"')}
+       <p class="quiet">The <a href="https://www.eatforhealth.gov.au/nutrient-reference-values/nutrients/dietary-fibre" rel="noopener noreferrer" target="_blank">Australian adult reference</a> is 30 g for men and 25 g for women. Leave blank to use your profile.</p>
+       ${submit('Save daily plan')}</form>`,
+    );
+    const update = () => {
+      $$('.week5 button').forEach((b, i) => b.setAttribute('aria-pressed', String(days.has(i))));
+      const x = { ...data, routineDays: [...days] };
+      const targets = dates(date(), 7).map((id) => Coach.target(x, id, true)),
+        rest = targets.find((g) => !g.training),
+        gym = targets.find((g) => g.training);
+      $('#plan5').innerHTML =
+        !data.goals.custom || !data.goals.c
+          ? '<p>Set a calorie and carbohydrate goal to enable the shift.</p>'
+          : !gym
+            ? `<div class="calcard"><small>Every day</small><b>${fmt(rest.kcal)} kcal</b></div>`
+            : `<div class="planpair5">${[gym, rest].map((t, i) => `<div class="calcard"><small>${i ? 'Rest' : 'Training'} · ${i ? 7 - days.size : days.size} days</small><b>${fmt(t.kcal)} kcal</b><small>${round(t.c)} g carbs</small></div>`).join('')}</div><small>${gym.shift ? 'Weekly average · ' + fmt(x.goals.kcal) + ' kcal/day' : 'Daily targets held at your plan limits.'}</small>`;
+    };
+    $$('.week5 button').forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          if (days.has(i)) days.delete(i);
+          else if (days.size < 6) days.add(i);
+          else return toast('For seven training days, use the same target every day.');
+          update();
+        }),
+    );
+    $('[data-act=clear5]').onclick = () => {
+      days.clear();
+      update();
+    };
+    update();
+    bind((o) => {
+      if (o.fibre && +o.fibre < 1) return toast('Use at least 1 g, or leave the field blank.');
+      save((d, x) => {
+        x.routineDays = [...days].sort();
+        x.fibreGoal = o.fibre ? +o.fibre : null;
+      }, 'Daily plan saved');
+    });
+  }
+  function coach() {
+    const g = Coach.target(data, day),
+      d = getDay(),
+      [headline, tip] = Coach.message(data, day);
+    const h = Health5.day(data.health, day),
+      r = Coach.report(data, date());
+    const extra = h.workout
+      ? 'Apple Health shows a workout. Your plan already accounts for usual activity.'
+      : '';
+    const win = Coach.badges(data, date());
+    open(
+      'Joule coach',
+      `<div class="hello5 coach5">${buddy(d.complete ? 'done' : g.training ? 'lift' : 'rest')}<span><small>${hello()}</small><strong>${html(headline)}</strong></span></div>
+      <p>${html(tip)}</p>${extra ? `<p class="quiet">${extra}</p>` : ''}
+      ${!g.custom && !d.complete ? btn('profile', 'Set up my plan', 'primary fill') : d.complete ? btn('report', 'See my weekly report', 'primary fill') : btn('ideas', ic('chef-hat') + ' Find meal ideas', 'primary fill')}
+      ${btn('scores', shortScore(day), 'scores5 fill', 'See nutrition scores')}
+      <h3>Last seven days</h3><p>${r.n} finished day${r.n === 1 ? '' : 's'} · ${win.streak}-day streak</p><p>${r.advice}</p>
+      <div class="planpair5">${btn('balance', ic('dumbbell', 17) + ' Day plan', 'chip') + btn('report', ic('chart-spline', 17) + ' Weekly report', 'chip')}</div>
+      <details><summary>How Joule coaches you</summary><p>The daily tips use your log and goals. A local nearest-neighbour model ranks meal ideas and recent meals by remaining energy, protein, carbs and fat. It learns from what you log. No diary or photos go to a chatbot.</p><p>These estimates are for general adult tracking. Check ingredients and your own dietary requirements.</p></details>`,
+    );
+  }
+  function ideas(which = slot(), veg = false) {
+    const options = Coach.suggest(data, day, which, veg);
+    const g = Coach.target(data, day),
+      remain = g.kcal - sum(getDay().items).kcal;
+    open(
+      'Meal ideas',
+      `<div class="split"><b>${fmt(Math.max(0, remain))} kcal left</b><small>${label(day)}</small></div>
+      <div class="detailtabs suggest5">${meals.map((m, i) => btn('choose5:' + i, m, '', '', `aria-pressed="${which === i}"`)).join('')}</div>
+      <label class="check"><input type="checkbox" id="veggies" ${veg ? 'checked' : ''}>Vegetarian ideas only</label>
+      <p class="quiet">Ranked for your remaining calories and macros. Tap to adjust the ingredients. Check for allergies.</p>
+      ${options.map((o, i) => btn('plate5:' + i, `<i>${o.icon}</i><span><strong>${html(o.title)}</strong><small>${fmt(o.v.kcal)} kcal · ${macroLine(o.v)}</small><small>${o.prior ? 'Your diary · ' + label(o.prior) : o.foods.map((f) => html(f.name.split(',')[0])).join(' · ')}</small></span>${ic('chevron-right', 17)}`, 'meal5')).join('') || '<p>No matching portions in this range. You can still log any meal.</p>'}
+      ${btn('add', 'Search all foods', 'chip fill')}`,
+      coach,
+    );
+    $$('.suggest5 button').forEach((b, i) => (b.onclick = () => ideas(i, veg)));
+    $('#veggies').onchange = (e) => ideas(which, e.target.checked);
+    $$('.meal5').forEach((b, i) => (b.onclick = () => previewIdea(options[i], which, veg)));
+  }
+  function previewIdea(o, which, veg) {
+    meal = which;
+    open(
+      'Review meal',
+      `<form id="idea5"><h3>${html(o.title)}</h3><p>Edit portions in grams. Set an item to zero to leave it out.</p>
+      ${o.foods.map((f, i) => `<label class="measure5 split"><span>${html(f.name)}</span><input aria-label="${html(f.name)} grams" required type="number" min="0" max="50000" inputmode="decimal" step="0.1" value="${round(f.grams)}"></label>`).join('')}
+      <div class="calcard" id="mealTotal" aria-live="polite"></div>${mealSelect()}${submit('Confirm & log meal')}</form>`,
+      () => ideas(which, veg),
+    );
+    const entries = () =>
+      $$('#idea5 input')
+        .map((b, i) => ({ ...o.foods[i], grams: round(+b.value), meal }))
+        .filter((f) => f.grams > 0);
+    const update = () => {
+      const t = sum(entries()),
+        fi = Fibre.info(entries());
+      $('#mealTotal').innerHTML =
+        `<b>${fmt(t.kcal)} kcal</b><small>${macroLine(t)}</small>${fi.unknown ? '' : `<small>${round(fi.grams)} g fibre</small>`}`;
+      $('#idea5 [type=submit]').disabled = !entries().length;
+    };
+    $('#idea5').oninput = update;
+    update();
+    bind(() => {
+      const items = entries();
+      if (!items.length) return;
+      save(
+        (d) => {
+          d.items.push(...items);
+          d.complete = false;
+        },
+        'Meal added · ' + fmt(sum(items).kcal) + ' kcal',
+      );
+    });
+  }
+
+  function weekly(end = date()) {
+    const r = Coach.report(data, end),
+      prior = Coach.report(data, offset(end, -7));
+    const names = ['Calories', 'Protein', 'Fibre', 'Water'];
+    const trend = r.delta == null ? '—' : (r.delta > 0 ? '+' : '') + r.delta + ' kg';
+    open(
+      'Weekly report',
+      `<div class="split weeknav5">${btn('older5', ic('chevron-left'), 'mini', 'Earlier week')}<b>${label(r.ids[0], { day: 'numeric', month: 'short' })} – ${label(end, { day: 'numeric', month: 'short', year: 'numeric' })}</b>${btn('newer5', ic('chevron-right'), 'mini', 'Later week', end === date() ? 'disabled' : '')}</div>
+      <div class="week5">${r.ids.map((id) => btn('day:' + id, `<small>${label(id, { weekday: 'narrow' })}</small>${getDay(id).complete ? ic('check', 15) : id.slice(-2)}`, '', label(id), `aria-pressed="${!!getDay(id).complete}"`)).join('')}</div>
+      <div class="goalhero"><small>${r.n} of 7 days finished</small><div class="value">${r.n ? fmt(r.kcal) : '—'} <small>kcal/day</small></div><small>${r.p ?? '—'} g protein/day · ${trend} weight change</small></div>
+      <p class="quiet">${prior.n ? 'Previous 7 days · ' + fmt(prior.kcal) + ' kcal and ' + prior.p + ' g protein per day. ' : ''}Averages use finished food logs. Weight change compares weekly averages with at least three weigh-ins in each week.</p>
+      <h3>Average daily scores</h3>
+      ${r.averages.map((a, i) => `<div class="measure5"><div class="split"><b>${names[i]}</b><span>${a.n} day${a.n === 1 ? '' : 's'} · ${a.score == null ? '—' : a.score + '/100'}</span></div><div class="rail5"><i style="width:${a.score || 0}%"></i></div></div>`).join('')}
+      <small>Only saved targets and complete values count.</small><p>${r.advice}</p>
+      ${btn('wins', ic('trophy', 18) + ' View milestones', 'chip fill')}`,
+    );
+    $('[data-act=older5]').onclick = () => weekly(offset(end, -7));
+    $('[data-act=newer5]').onclick = () => weekly(offset(end, 7));
+  }
+  function wins() {
+    const w = Coach.badges(data, date());
+    open(
+      'Milestones',
+      `<div class="hello5 coach5">${buddy(w.streak ? 'done' : 'rest')}<span><small>${w.days} finished day${w.days === 1 ? '' : 's'} · best streak ${w.best}</small><strong>${w.streak}-day streak</strong></span></div><p>Finish a food diary day to add it to your streak. Today stays open until midnight.</p>
+      <div class="badges5">${w.items.map(([name, description, n, total, icon]) => `<div class="${n >= total ? 'earned' : ''}">${ic(icon, 28)}<strong>${name}</strong><small>${description}</small><div class="rail5"><i style="width:${Math.min(100, (100 * n) / total)}%"></i></div><small>${n >= total ? 'Unlocked' : n + ' / ' + total}</small></div>`).join('')}</div>`,
+    );
+  }
+  function projection() {
+    const f = Coach.forecast(data);
+    return `<section class="panel inset"><h2>${ic('target')}Goal outlook</h2>${
+      f.eta
+        ? `<div class="value">${label(f.eta, { month: 'short', year: 'numeric' })}</div><p>About ${f.weeks} week${f.weeks === 1 ? '' : 's'} to ${data.goals.weight} kg at ${f.delta > 0 ? '+' : ''}${f.delta} kg per week.</p>`
+        : `<p>${f.reason}</p>`
+    }
+      <small class="quiet">An estimate based on three weekly averages. Progress can change over time.</small></section>`;
+  }
+  function reports() {
+    const stats = Coach.badges(data, date());
+    return `<div class="reports5">${[
+      ['report', 'chart-no-axes-column', 'Weekly report', 'See food and weight trends'],
+      ['wins', 'trophy', 'Milestones', stats.streak + '-day streak'],
+      ['gallery', 'image', 'Progress photos', 'Compare dates'],
+      ['health', 'watch', 'Apple Health', 'Import activity & sleep'],
+    ]
+      .map(([a, i, n, t]) =>
+        btn(a, `${ic(i)}<span><b>${n}</b><small>${t}</small></span>`, 'panel report5'),
+      )
+      .join('')}</div>`;
+  }
+  function healthPanel() {
+    Health5.open({ day, open, save, data, html, fmt, ic, btn, toast, back: backup });
+  }
+  function photos() {
+    Gallery5.open({
+      open,
+      html,
+      ic,
+      btn,
+      toast,
+      back: () => changeTab('trends'),
+      changed: protect,
+    });
+  }
+  async function getBundle() {
+    if (blocked || localStorage.getItem(storage) !== raw)
+      throw Error('Reload your diary before saving a backup.');
+    const gallery = await Gallery5.all();
+    if (blocked || localStorage.getItem(storage) !== raw)
+      throw Error('Reload your diary before saving a backup.');
+    return { joule: 5, diary: structuredClone(data), gallery };
+  }
+  function protect() {
+    if (!blocked) Vault5.schedule(getBundle, toast);
+  }
+  function secure() {
+    Vault5.open({
+      open,
+      html,
+      ic,
+      btn,
+      back: backup,
+      getBundle,
+      restoreBundle: (b) => restoreBundle(b, true),
+      toast,
+    });
+  }
+  function restoreBundle(bundle, encrypted) {
+    if (encrypted && bundle?.joule !== 5) throw Error('Invalid package');
+    const hasGallery = encrypted && bundle?.joule === 5;
+    const incoming = validate(hasGallery ? bundle.diary : bundle);
+    if (hasGallery && !Gallery5.valid(bundle.gallery)) throw Error('Invalid gallery');
+    const count = Object.keys(incoming.days).length;
+    open(
+      'Replace this diary?',
+      `<p>This backup contains ${count} days and ${incoming.saved.length} saved foods. Restoring replaces your diary, settings and imported activity on this device.</p><p>${hasGallery ? 'It will also replace all progress photos with the ' + bundle.gallery.length + ' in this backup.' : 'Your separate progress photos will stay on this device.'}</p>
+      ${btn('confirmimport', 'Replace diary', 'primary fill') + btn('close', 'Cancel', 'chip fill')}`,
+    );
+    const confirm = $('[data-act=confirmimport]'),
+      seq = serial;
+    confirm.onclick = async () => {
+      confirm.disabled = true;
+      let original,
+        swapped = false;
+      try {
+        if (localStorage.getItem(storage) !== raw) throw Error('Stale diary');
+        if (hasGallery) {
+          const prospective = JSON.stringify(incoming);
+          if (prospective.length > 12000000) throw Error('Oversize diary');
+          if (prospective.length > (raw || '').length) {
+            const key = storage + '-check-' + Date.now();
+            try {
+              localStorage.setItem(key, '0'.repeat(prospective.length - (raw || '').length));
+            } finally {
+              localStorage.removeItem(key);
+            }
+          }
+          original = await Gallery5.all();
+          if (seq !== serial) return;
+          await Gallery5.replace(bundle.gallery);
+          swapped = true;
+        }
+        if (
+          seq !== serial ||
+          !save(
+            (_, next) => {
+              for (const k of Object.keys(next)) delete next[k];
+              for (const k of [
+                'v',
+                'days',
+                'goals',
+                'saved',
+                'lastReview',
+                'profile',
+                'goalSource',
+                'theme',
+                'health',
+                'photoMemory',
+                'layout',
+                'routineDays',
+                'fibreGoal',
+              ])
+                if (Object.hasOwn(incoming, k)) next[k] = incoming[k];
+            },
+            'Backup restored',
+            true,
+            true,
+          )
+        ) {
+          if (swapped) {
+            await Gallery5.replace(original);
+            swapped = false;
+          }
+          return;
+        }
+        swapped = false;
+        day = date();
+        changeTab('diary');
+      } catch {
+        if (swapped)
+          try {
+            await Gallery5.replace(original);
+          } catch {
+            alert(
+              'Your progress photos could not be returned to their previous state. Restore your previous backup.',
+            );
+            return;
+          }
+        toast('Restore could not finish. Check storage space and reload.');
+      } finally {
+        confirm.disabled = false;
+      }
+    };
+  }
+
   const actions = {
+    dash,
+    balance,
+    coach,
+    ideas: () => ideas(),
+    scores: () => scoreSheet(),
+    wins,
+    report: () => weekly(),
+    gallery: photos,
+    health: healthPanel,
+    secure,
     profile: () => profile(),
     routine: () => (data.profile ? routine(data.profile) : profile()),
     breakdown: inspect,
@@ -1778,7 +2277,7 @@
       if (!offerGoal(id, getDay(id))) return;
       save(
         (d, x) => {
-          x.days[id].target = snapshot(x.goals);
+          x.days[id].target = snapshot(Coach.target(x, id, true));
         },
         'Goal saved for ' + label(id),
       );
