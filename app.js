@@ -1057,7 +1057,8 @@
       const items = getDay($('#from').value).items.filter((f) => o['m' + f.meal]);
       if (!items.length) return toast('Select a meal.');
       save((d) => {
-        d.items.push(...items);
+        const suffix = '-' + Date.now().toString(36);
+        d.items.push(...items.map(f => f.photoGroup ? {...f,photoGroup:f.photoGroup+suffix} : f));
         d.complete = false;
       }, 'Meals copied');
     });
@@ -1282,7 +1283,7 @@
         (d, x) => {
           if (i !== -1) x.saved.splice(i, 1);
           else {
-            const { photo, meal, ...clean } = f;
+            const { photo, photoGroup, meal, ...clean } = f;
             x.saved.unshift(clean);
           }
         },
@@ -1297,6 +1298,7 @@
       if (+o.grams < 0.1) return toast('Enter a portion in grams.');
       const record = { ...f, grams: round(+o.grams), meal, source: descr(f) };
       delete record.recipe;
+      if (index < 0) delete record.photoGroup;
       if (preview) record.photo = preview;
       const ok = save(
         (d) => {
@@ -1689,7 +1691,7 @@
   ${btn('csv', ic('file-text') + 'Export daily totals (CSV)', 'chip fill')}
   <label class="chip fill upload">${ic('upload')}Restore backup<input type="file" accept="application/json,.json" id="restore"></label>
   <h3>On your iPhone</h3><p>Tap Share in Safari, then Add to Home Screen. Turn on Open as Web App. If you’re moving from another address or browser, download a diary backup there and use Restore backup here before you start logging.</p>
-  ${evidence()}<details><summary>How food estimates work</summary><p>Food-101 compares a photo with 101 dish categories on your device. It may suggest a match even if your dish is missing. Use search to correct it. Portion weights and nutrients are estimates. Check mixed meals, sauces, oils and labels. This personal diary does not determine allergens or medical doses.</p><p>Local food data includes estimates and adapted <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a> survey entries. Barcode data comes from Open Food Facts. See <a href="./credits.txt" target="_blank">credits</a>.</p></details>`,
+  ${evidence()}<details><summary>How food estimates work</summary><p>Enhanced checks 410 foods using the whole plate and local details. Lite compares 101 dishes. Both run on this device. Free second opinion is optional. Only share a meal image after checking the preview and the recipient. Online providers may store the image and apply usage limits. You can select more than one food, describe ingredients and adjust cooking methods or portions. A suggested match can be wrong. Household weights are approximate and depend on preparation. Australian measures use 250 mL per cup and 20 mL per tablespoon. Portion weights and nutrients are estimates. Check mixed meals, sauces, oils and labels. This personal diary does not determine allergens or medical doses.</p><p>Local food data includes estimates and adapted <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a> survey entries. Barcode data comes from Open Food Facts. See <a href="./credits.txt" target="_blank">credits</a>.</p></details>`,
     );
     $('[data-act=json]').onclick = () =>
       download('json', 'application/json', blocked && raw ? raw : JSON.stringify(data));

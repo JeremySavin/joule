@@ -5,7 +5,20 @@ The local Joule starter foods are approximate examples. Verify portions, recipes
 https://world.openfoodfacts.org/
 https://opendatacommons.org/licenses/odbl/1-0/
 
-On-device meal recognition
+Portion estimates
+Household measures use USDA FoodData Central, FNDDS 2021–22 food_portion records (October 2024, CC0), with selected comparable foods as proxies. Approximate US volumes are converted to Australian cups (250 mL), tablespoons (20 mL) and teaspoons (5 mL). An image does not establish a serving weight. Cooking, packing and individual products can affect it.
+https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_csv_2024-10-31.zip
+https://www.fda.gov/regulatory-information/search-fda-guidance-documents/guidance-industry-guidelines-determining-metric-equivalents-household-measures
+https://www.rewardhospitality.com.au/cooking-measurements-conversions-guide
+https://www.eatforhealth.gov.au/food-essentials/how-much-do-we-need-each-day/serve-sizes
+
+Enhanced on-device meal recognition
+OpenAI CLIP ViT-B/32, MIT. Copyright (c) 2021 OpenAI. See ./clip-LICENSE.txt.
+https://github.com/openai/CLIP
+https://huggingface.co/Xenova/clip-vit-base-patch32/tree/6b7c523703ae26e39be4b03774966f8571c7f523
+Joule uses the Xenova quantised ONNX conversion. The image encoder (vision_model_quantized.onnx) is split across the j6 model files. Food descriptions were embedded in advance with text_model_quantized.onnx and its matching tokenizer. The model compares images with these descriptions on your device. Nutrient values come from a separate catalogue.
+
+Lite on-device meal recognition
 AlexKoff88/mobilenet_v2_food101, Apache 2.0. See model-LICENSE.txt.
 https://huggingface.co/AlexKoff88/mobilenet_v2_food101/tree/7d05d3878ee7f2aad7ad159018a8e5fdb4953d41
 Joule's modified ONNX conversion loads the trained pytorch_model.bin weights into the network graph, fuses batch normalisation and removes debug paths. Food-101 label order matches torchvision. Diet values are separate estimates and are not model outputs.

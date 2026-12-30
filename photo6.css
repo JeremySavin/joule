@@ -1,0 +1,226 @@
+#photoFlow .pickmode {
+  padding: 4px;
+  background: var(--pale);
+  border-radius: 18px;
+  gap: 3px;
+}
+#photoFlow .pickmode button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 15px;
+}
+#photoFlow #loadStatus {
+  font-size: 0.88rem;
+  min-height: 3em;
+  line-height: 1.45;
+  margin: 12px 0 18px;
+}
+#photoFlow .snapbuttons label {
+  min-width: 0;
+  flex: 1;
+  padding: 8px 5px;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+#photoFlow .snapbuttons + .chip {
+  margin: 0 0 5px;
+}
+#photoFlow .scanlabel {
+  color: var(--blue);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin: 0 0 7px;
+}
+#photoFlow .suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+#photoFlow .suggest {
+  background: var(--surface);
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  text-align: left;
+  min-height: 44px;
+  max-width: 100%;
+  font-size: 0.94rem;
+}
+#photoFlow .suggest span {
+  overflow-wrap: anywhere;
+}
+#photoFlow .suggest i {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid var(--line);
+  flex-shrink: 0;
+}
+#photoFlow .suggest[aria-pressed='false'] svg {
+  visibility: hidden;
+}
+#photoFlow .suggest[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: var(--pale);
+}
+#photoFlow .suggest[aria-pressed='true'] i {
+  color: var(--btntext);
+  background: var(--button);
+  border: none;
+}
+#photoFlow .fill + .scanpair {
+  margin-top: 11px;
+}
+#photoFlow .batchrow {
+  display: grid;
+  grid-template-columns: 1fr auto 36px;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+#photoFlow .batchrow .plateedit {
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 0.92rem;
+  margin: 4px 0;
+}
+#photoFlow .batchrow svg {
+  flex-shrink: 0;
+}
+#photoFlow .batchrow small {
+  font-size: 0.77rem;
+  margin-top: 5px;
+}
+#photoFlow .batchrow label {
+  color: var(--sub);
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+#photoFlow .batchrow input {
+  width: 75px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 6px;
+  background: var(--pale);
+  color: var(--ink);
+  font-size: 1rem;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+#photoFlow .batchrow input::-webkit-inner-spin-button {
+  appearance: none;
+}
+#photoFlow .batchrow .mini {
+  height: 44px;
+  width: 36px;
+}
+#photoFlow .missed {
+  overflow-wrap: anywhere;
+  padding: 14px 16px;
+  background: var(--pale);
+  border-radius: 17px;
+}
+#photoFlow .missed p {
+  color: var(--sub);
+  margin: 4px 0;
+}
+#photoFlow .missed button {
+  min-height: 40px;
+  padding: 0;
+}
+#photoFlow .options {
+  margin: 7px 0 10px;
+}
+#photoFlow .measureNote {
+  display: block;
+  color: var(--sub);
+  font-size: 0.77rem;
+  line-height: 1.4;
+}
+#photoFlow #scanHint {
+  min-height: 105px;
+  font-size: 16px;
+}
+#photoFlow #parseHelp {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  margin-bottom: 5px;
+}
+#photoFlow .snapstart h3,
+#photoFlow .snapstart .quiet {
+  text-align: center;
+}
+#photoFlow .quiet {
+  line-height: 1.44;
+}
+#photoFlow .scanbusy {
+  font-size: 0.94rem;
+}
+#photoFlow .scanbusy svg {
+  flex-shrink: 0;
+}
+#photoFlow .calcard small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 360px) {
+  #photoFlow .snapbuttons {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  #photoFlow .scanpair .chip {
+    gap: 4px;
+  }
+  #photoFlow .batchrow input {
+    width: 65px;
+  }
+}
+
+#photoFlow .externalPhoto {
+  display: block;
+  max-height: 20dvh;
+  max-width: 100%;
+  margin: 16px auto 9px;
+  border-radius: 16px;
+}
+#photoFlow .externalPhoto + small {
+  text-align: center;
+}
+#photoFlow .sharelinks {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.9rem;
+}
+#photoFlow #questionDetail p {
+  font-size: 0.89rem;
+  line-height: 1.45;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#photoFlow .measureNote a,
+#photoFlow .sharelinks a {
+  color: var(--blue);
+  text-underline-offset: 3px;
+  font-weight: 650;
+}
+#photoFlow #reviewMessage {
+  font-size: 0.88rem;
+  min-height: 1.3em;
+  text-align: center;
+}
+#photoFlow [data-photo='second'] {
+  color: var(--blue);
+  background: var(--pale);
+}
